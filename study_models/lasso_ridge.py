@@ -61,11 +61,10 @@ X = np.random.multivariate_normal(np.zeros(n_features), cov, n_samples) * 10
 y = X @ true_w + true_b + noise
 
 # Стандартизация
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
 scaler = StandardScaler()
-X_scaled = scaler.fit_transform(X)
-X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.3, random_state=42)
-
-
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
 
 # Lasso
 param_grid_lasso = {
@@ -78,9 +77,9 @@ param_grid_lasso = {
 
 lasso = Lasso()
 grid = GridSearchCV(lasso, param_grid_lasso, cv=5, scoring='r2')
-grid.fit(X_train, y_train)
+grid.fit(X_train_scaled, y_train)
 best_lasso = grid.best_estimator_
-y_pred_lasso = best_lasso.predict(X_test)
+y_pred_lasso = best_lasso.predict(X_test_scaled)
 
 # Ridge
 param_grid_ridge = {
@@ -91,9 +90,9 @@ param_grid_ridge = {
 
 ridge = Ridge()
 grid = GridSearchCV(ridge, param_grid_ridge, cv=5, scoring='r2')
-grid.fit(X_train, y_train)
+grid.fit(X_train_scaled, y_train)
 best_ridge = grid.best_estimator_
-y_pred_ridge = best_ridge.predict(X_test)
+y_pred_ridge = best_ridge.predict(X_test_scaled)
 
 # Elasticnet
 param_grid_elasticnet = {
@@ -107,14 +106,14 @@ param_grid_elasticnet = {
 
 elasticnet = ElasticNet()
 grid = GridSearchCV(elasticnet, param_grid_elasticnet, cv=5, scoring='r2')
-grid.fit(X_train, y_train)
+grid.fit(X_train_scaled, y_train)
 best_elasticnet = grid.best_estimator_
-y_pred_elasticnet = best_elasticnet.predict(X_test)
+y_pred_elasticnet = best_elasticnet.predict(X_test_scaled)
 
 # Linreg
 linreg = LinearRegression()
-linreg.fit(X_train, y_train)
-y_pred_linreg = linreg.predict(X_test)
+linreg.fit(X_train_scaled, y_train)
+y_pred_linreg = linreg.predict(X_test_scaled)
 
 
 
@@ -132,7 +131,7 @@ resume_model("Ridge", best_ridge, y_test, y_pred_ridge, grid)
 resume_model("Elasticnet", best_elasticnet, y_test, y_pred_elasticnet, grid)
 
 # LinearRegression
-resume_model("LinearRegression", best_model=linreg, y_test = y_test, y_pred = y_pred_elasticnet)
+resume_model("LinearRegression", best_model=linreg, y_test = y_test, y_pred = y_pred_linreg)
 
 
 
