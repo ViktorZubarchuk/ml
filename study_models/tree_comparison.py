@@ -15,7 +15,10 @@ def visualization_dataset(X, y):
 def calc_metrics(y_test, y_pred, y_proba):
     class_rep = classification_report(y_test, y_pred)
     acc_score = accuracy_score(y_test, y_pred)
-    roc_auc = roc_auc_score(y_test, y_proba, multi_class="ovr")
+    if len(np.unique(y_test)) == 2:
+        roc_auc = roc_auc_score(y_test, y_proba[:, 1])
+    else:
+        roc_auc = roc_auc_score(y_test, y_proba, multi_class="ovr", average="macro")
     f1 = f1_score(y_test, y_pred, average="macro")
     return class_rep, acc_score, roc_auc, f1
 
@@ -26,53 +29,67 @@ def print_results(results):
         print(f"ROC-AUC:  {metrics['roc_auc']:.2f}")
         print(f"F1-score: {metrics['f1']:.2f}")
         print(metrics["classification_report"])
+        print(f"Params: {metrics['params']}")
+        if 'grid_best_score' in metrics:
+            print(f"Grid f1_macro: {metrics['grid_best_score']:.2f}")
 
 def train_pred_model(model, X_train, X_test, y_train):
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
     y_proba = model.predict_proba(X_test)
-    return y_pred, y_proba
+    params = model.get_params()
+    return y_pred, y_proba, params
 
 def train_pred_grid(grid, X_train, X_test, y_train):
     grid.fit(X_train, y_train)
     best_model = grid.best_estimator_
     y_pred = best_model.predict(X_test)
     y_proba = best_model.predict_proba(X_test)
-    return y_pred, y_proba
+    params = grid.best_params_
+    grid_best_score = grid.best_score_
+    return y_pred, y_proba, params, grid_best_score
     
 
 models = {
     "Decision Tree": {
         'model': DecisionTreeClassifier(),
         'param_grid': {
-            'criterion': ['gini', 'entropy'],
-            'splitter': ['best', 'random'],
-            'max_depth': range(4, 21, 2),
-            'min_samples_split': range (4, 21, 2),
-            'min_samples_leaf': range(1, 10, 2),
-            'min_impurity_decrease': [0.0, 0.05, 0.1]
+            'max_features': ['sqrt', 'log2'],
+            'max_depth': [20, 22],
+            'min_samples_split': [6, 10],
+            'min_samples_leaf': [3, 5],
             }
         },
     "Random Forest": {
         'model': RandomForestClassifier(),
         'param_grid': {
-
+            'n_estimators': [100, 120],
+            'max_depth': [28, 30],
+            'max_features': ['sqrt', 'log2'],
+            'min_samples_split': [8],
+            'min_samples_leaf': [4],
             }
         },
     "Gradient Boosting": {
         'model': GradientBoostingClassifier(),
         'param_grid': {
-
+            'n_estimators': [120, 140],
+            'learning_rate': [0.15],
+            'max_features': ['sqrt', 'log2'],
+            'max_depth': [3, 4],
+            'min_samples_split': [6, 8],
+            'min_samples_leaf': [3, 4],
             }
         },
-    "Hist Gradient Boosting": {
-        'model': HistGradientBoostingClassifier(),
-        'param_grid': {
+    # "Hist Gradient Boosting": {
+    #     'model': HistGradientBoostingClassifier(),
+    #     'param_grid': {
 
-            }
-        },
+    #         }
+    #     },
 }
 results = {}
+results_grid = {}
 
 np.random.seed(42)
 n_samples = 3000
@@ -102,21 +119,34 @@ X = np.hstack([X, noise0, noise1, noise2])
 idx = np.random.permutation(len(X))
 X = X[idx]
 y = y[idx]
-# visualization_dataset(X, y)
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
 for model_name, config in models.items():
     model = config['model']
     param_grid = config['param_grid']
-    y_pred, y_proba = train_pred_model(model, X_train, X_test, y_train)
+
+    y_pred, y_proba, params = train_pred_model(model, X_train, X_test, y_train)
     class_rep, acc_score, roc_auc, f1 = calc_metrics(y_test, y_pred, y_proba)
     results[model_name] = {
         "accuracy": acc_score,
         "roc_auc": roc_auc,
         "f1": f1,
-        "classification_report": class_rep
+        "classification_report": class_rep,
+        "params": params
     }
-print_results(results)
 
-# resume_model('DesTree без подбора гиперпараметров(destree_0)',y_test, y_pred_0, y_proba_0, model = destree_0)
-# resume_model('DesTree с подбором гиперпараметров(destree)',y_test, y_pred, y_proba, grid = grid)
+    grid = GridSearchCV(model, param_grid, cv = 5, scoring='f1_macro', n_jobs=-1)
+    y_pred_grid, y_proba_grid, params_grid, grid_best_score = train_pred_grid(grid, X_train, X_test, y_train)
+    class_rep_grid, acc_score_grid, roc_auc_grid, f1_grid = calc_metrics(y_test, y_pred_grid, y_proba_grid)
+    results_grid[f'{model_name}(grid)'] = {
+        "accuracy": acc_score_grid,
+        "roc_auc": roc_auc_grid,
+        "f1": f1_grid,
+        "classification_report": class_rep_grid,
+        "params": params_grid,
+        "grid_best_score": grid_best_score
+    }
+
+print_results(results)
+print_results(results_grid)
+
