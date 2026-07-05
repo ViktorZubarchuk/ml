@@ -2,7 +2,7 @@ import seaborn as sns
 import pandas as pd
 import matplotlib.pyplot as plt
 
-tips = sns.load_dataset("tips")
+tips = pd.read_csv("tips.csv")
 
 def main_info(dataset):
     print("ОСНОВНАЯ ИНФОРМАЦИЯ О ДАННЫХ")

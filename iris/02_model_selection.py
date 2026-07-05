@@ -16,9 +16,7 @@ from sklearn.metrics import accuracy_score, classification_report
 
 np.random.seed(42)
 
-iris = load_iris()
-iris_df = pd.DataFrame(iris.data, columns=iris.feature_names)
-iris_df['target'] = iris['target']
+iris_df = pd.read_csv("iris.csv")
 
 X = iris_df.drop('target', axis = 1)
 y = iris_df['target']

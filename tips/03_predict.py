@@ -3,7 +3,7 @@ import joblib
 import numpy as np
 
 # Загружаем модель
-model = joblib.load('tips/best_model.pkl')
+model = joblib.load('best_model.pkl')
 
 def predict_tip(total_bill, size, sex, smoker, day, time):    
     new_order = pd.DataFrame({
@@ -21,10 +21,10 @@ def predict_tip(total_bill, size, sex, smoker, day, time):
 if __name__ == "__main__":
     order = {
         'total_bill': 50.50,
-        'size': 10,
+        'size': 1,
         'sex': 'Male',
         'smoker': 'Yes',
-        'day': 'Sun',
+        'day': 'Fri',
         'time': 'Dinner'
     }
     

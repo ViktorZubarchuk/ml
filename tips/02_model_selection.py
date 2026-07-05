@@ -17,7 +17,7 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
 np.random.seed(42)
 
-tips = sns.load_dataset("tips")
+tips = pd.read_csv("tips.csv")
 
 y = tips["tip"]
 X = tips.drop(columns = ["tip"])

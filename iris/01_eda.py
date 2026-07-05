@@ -2,8 +2,7 @@ from sklearn.datasets import load_iris
 import pandas as pd
 import matplotlib.pyplot as plt
 
-iris = load_iris()
-iris_df = pd.DataFrame(iris.data, columns=iris.feature_names)
+iris_df = pd.read_csv("iris.csv")
 
 def main_info(dataset):
     print("ОСНОВНАЯ ИНФОРМАЦИЯ О ДАННЫХ")

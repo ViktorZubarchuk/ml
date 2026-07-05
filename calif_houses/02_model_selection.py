@@ -15,9 +15,7 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
 np.random.seed(42)
 
-dataset = fetch_california_housing()
-df = pd.DataFrame(dataset.data, columns=dataset.feature_names)
-df["target"] = dataset.target
+df = pd.read_csv("california_housing.csv")
 
 X = df.drop(columns = ["target"])
 y = df["target"]

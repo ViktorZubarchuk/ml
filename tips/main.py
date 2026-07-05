@@ -3,13 +3,13 @@ import os
 
 def run_project():
     # 1. EDA
-    subprocess.run(['python', 'tips/01_eda.py'])
+    subprocess.run(['python', '01_eda.py'])
     
     # 2. Подбор модели
-    subprocess.run(['python', 'tips/02_model_selection.py'])
+    subprocess.run(['python', '02_model_selection.py'])
     
     # 3. Предсказание
-    subprocess.run(['python', 'tips/03_predict.py'])
+    subprocess.run(['python', '03_predict.py'])
     
 
 if __name__ == "__main__":

@@ -1,5 +1,4 @@
 import pandas as pd
-from sklearn.datasets import fetch_california_housing
 
 '''
 Описание признаков датасета California Housing:
@@ -16,11 +15,7 @@ MedHouseVal(target) - медианная стоимость жилья в рай
             (в сотнях тысяч долларов США).
 '''
 
-dataset = fetch_california_housing()
-
-df = pd.DataFrame(dataset.data, columns=dataset.feature_names)
-df["target"] = dataset.target
-
+df = pd.read_csv("california_housing.csv")
 
 def main_info(df):
     print("ОСНОВНАЯ ИНФОРМАЦИЯ О ДАТАСЕТЕ")

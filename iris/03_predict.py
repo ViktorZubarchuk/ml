@@ -3,10 +3,11 @@ import joblib
 from sklearn.datasets import load_iris
 
 # Загружаем модель
-model = joblib.load('iris/best_model.pkl')
+model = joblib.load('best_model.pkl')
 
 # Загружаем iris для названий классов
-iris = load_iris()
+class_names = joblib.load("iris_class_names.pkl")
+
 
 
 def predict_iris(sepal_length, sepal_width, petal_length, petal_width):
@@ -33,5 +34,4 @@ if __name__ == "__main__":
 
     print("\n🌸 ПРЕДСКАЗАНИЕ ИРИСА")
     print("Класс (число):", pred_class)
-    name = iris.target_names[pred_class]
-    print(f"Класс: {pred_class} ({name})")
+    print(f"Класс: {pred_class} ({class_names[pred_class]})")
