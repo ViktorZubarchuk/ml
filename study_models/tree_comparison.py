@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
@@ -7,10 +8,30 @@ from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import accuracy_score, classification_report, roc_auc_score, f1_score
 
+
 def visualization_dataset(X, y):
     plt.scatter(X[:, 0], X[:, 1], c=y, cmap='coolwarm', s=15)
     plt.title("Синтетический датасет для KNN (вручную)")
     plt.show()
+
+def print_aggregated_grid_results(grid, model_name):
+    """
+    Выводит для каждого гиперпараметра таблицу вида:
+    param_xxx   mean   std
+    где mean и std — среднее и стандартное отклонение f1_macro по всем комбинациям остальных параметров.
+    """
+    results_df = pd.DataFrame(grid.cv_results_)
+    param_cols = [col for col in results_df.columns if col.startswith('param_')]
+    
+    print(f"\n\n\nАгрегированные результаты GridSearch для модели: {model_name}")
+    
+    for param in param_cols:
+        param_name = param.replace('param_', '')
+        agg = results_df.groupby(param)['mean_test_score'].agg(['mean', 'std']).reset_index()
+        agg.columns = [param, 'f1_mean', 'f1_std']
+        agg = agg.sort_values(param)
+        print(f"\nРезультаты для {param_name}:")
+        print(agg.to_string(index=False))
 
 def calc_metrics(y_test, y_pred, y_proba):
     class_rep = classification_report(y_test, y_pred)
@@ -47,46 +68,49 @@ def train_pred_grid(grid, X_train, X_test, y_train):
     y_proba = best_model.predict_proba(X_test)
     params = grid.best_params_
     grid_best_score = grid.best_score_
-    return y_pred, y_proba, params, grid_best_score
+    return y_pred, y_proba, params, grid_best_score, grid
     
 
 models = {
     "Decision Tree": {
         'model': DecisionTreeClassifier(),
         'param_grid': {
-            'max_features': ['sqrt', 'log2'],
-            'max_depth': [20, 22],
-            'min_samples_split': [6, 10],
-            'min_samples_leaf': [3, 5],
+            'max_features': ['log2'],
+            'max_depth': [5, 7, 10],
+            'min_samples_split': [2, 3, 5],
+            'min_samples_leaf': [1, 2],
             }
         },
     "Random Forest": {
         'model': RandomForestClassifier(),
         'param_grid': {
-            'n_estimators': [100, 120],
-            'max_depth': [28, 30],
-            'max_features': ['sqrt', 'log2'],
-            'min_samples_split': [8],
-            'min_samples_leaf': [4],
+            'n_estimators': [200],
+            'max_depth': [30],
+            'max_features': ['log2'],
+            'min_samples_split': [4, 6],
+            'min_samples_leaf': [2, 3],
             }
         },
     "Gradient Boosting": {
         'model': GradientBoostingClassifier(),
         'param_grid': {
-            'n_estimators': [120, 140],
-            'learning_rate': [0.15],
-            'max_features': ['sqrt', 'log2'],
-            'max_depth': [3, 4],
-            'min_samples_split': [6, 8],
-            'min_samples_leaf': [3, 4],
+            'n_estimators': [100],
+            'learning_rate': [0.2],
+            'max_features': ['log2'],
+            'max_depth': [3],
+            'min_samples_split': [2, 3],
+            'min_samples_leaf': [1, 2],
             }
         },
-    # "Hist Gradient Boosting": {
-    #     'model': HistGradientBoostingClassifier(),
-    #     'param_grid': {
-
-    #         }
-    #     },
+    "Hist Gradient Boosting": {
+        'model': HistGradientBoostingClassifier(),
+        'param_grid': {
+                'max_iter': [70, 80],
+                'learning_rate':[0.015, 0.02],
+                'max_leaf_nodes': [36, 37],
+                'min_samples_leaf': [22]
+            }
+        },
 }
 results = {}
 results_grid = {}
@@ -136,7 +160,7 @@ for model_name, config in models.items():
     }
 
     grid = GridSearchCV(model, param_grid, cv = 5, scoring='f1_macro', n_jobs=-1)
-    y_pred_grid, y_proba_grid, params_grid, grid_best_score = train_pred_grid(grid, X_train, X_test, y_train)
+    y_pred_grid, y_proba_grid, params_grid, grid_best_score, grid_obj = train_pred_grid(grid, X_train, X_test, y_train)
     class_rep_grid, acc_score_grid, roc_auc_grid, f1_grid = calc_metrics(y_test, y_pred_grid, y_proba_grid)
     results_grid[f'{model_name}(grid)'] = {
         "accuracy": acc_score_grid,
@@ -146,7 +170,76 @@ for model_name, config in models.items():
         "params": params_grid,
         "grid_best_score": grid_best_score
     }
+    # print_aggregated_grid_results(grid_obj, model_name)
 
 print_results(results)
 print_results(results_grid)
 
+
+'''
+Decision Tree - дерево решений, которое последовательно делит пространство признаков по правилам if-else.
+Строит разбиения так, чтобы максимально уменьшить неоднородность классов (Gini или entropy).
+Хорошо работает на простых и интерпретируемых задачах, но склонно к переобучению, особенно на шумных данных.
+
+Random Forest - ансамбль деревьев решений, обученных на случайных подвыборках данных и признаков (bagging).
+Итоговое предсказание получается через усреднение (регрессия) или голосование (классификация).
+Сильно снижает переобучение по сравнению с одиночным деревом и устойчив к шуму.
+
+Gradient Boosting - ансамбль деревьев, где каждое новое дерево обучается на ошибках предыдущих (остатках).
+Модели строятся последовательно и постепенно исправляют ошибки.
+Очень высокая точность, но обучение медленнее и чувствителен к гиперпараметрам.
+
+HistGradientBoosting - ускоренная версия градиентного бустинга, 
+в которой признаки предварительно разбиваются на интервалы (bins).
+Поиск разбиений происходит по гистограммам, а не по всем уникальным значениям признаков.
+Это значительно ускоряет обучение и снижает использование памяти при сохранении высокого качества.
+
+
+
+criterion - функция измерения качества разбиения в дереве (gini / entropy / squared_error).
+Определяет, как выбирается лучший сплит.
+
+max_depth - максимальная глубина дерева.
+Ограничивает рост дерева и уменьшает переобучение.
+
+min_samples_split - минимальное число объектов, необходимое для разделения узла.
+Большие значения делают модель более консервативной.
+
+min_samples_leaf - минимальное число объектов в листе.
+Увеличение параметра делает модель более устойчивой к шуму.
+
+max_features - число признаков, рассматриваемых при поиске лучшего разбиения.
+Снижает переобучение и увеличивает разнообразие деревьев.
+
+n_estimators - количество деревьев в ансамбле (Random Forest / Gradient Boosting).
+Чем больше деревьев, тем выше качество, но дольше обучение.
+
+learning_rate - шаг обучения в бустинге.
+Маленькое значение делает обучение более стабильным, но требует больше деревьев.
+
+max_leaf_nodes - максимальное число листьев в одном дереве (HistGradientBoosting).
+Контролирует сложность модели более гибко, чем max_depth.
+
+max_iter - количество итераций бустинга (число деревьев в HistGradientBoosting).
+Чем больше, тем выше потенциальное качество, но дольше обучение.
+
+n_jobs - количество потоков для параллельных вычислений.
+Ускоряет обучение (особенно в Random Forest).
+
+
+
+Вывод:
+Для моих данных (3 класса, нелинейные зависимости + шумовые признаки):
+
+HistGradientBoosting — лучший выбор, так как даёт высокое качество и быстро обучается за счёт биннинга признаков.
+
+Gradient Boosting — почти такое же качество, но медленнее и менее масштабируемый.
+
+Random Forest — стабильная модель, хорошо работает "из коробки", но уступает бустингу по качеству.
+
+Decision Tree — самая слабая модель, сильно переобучается и плохо обобщает сложные зависимости.
+
+Итог:
+Ансамбли (особенно boosting) значительно превосходят одиночное дерево, 
+а HistGradientBoosting даёт лучший баланс скорости и качества.
+'''
