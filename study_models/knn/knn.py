@@ -1,33 +1,9 @@
 import numpy as np
-import matplotlib.pyplot as plt
+from sklearn.pipeline import Pipeline
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import accuracy_score, classification_report, roc_auc_score
-
-def visualization_dataset(X, y):
-    plt.scatter(X[:, 0], X[:, 1], c=y, cmap='coolwarm', s=15)
-    plt.title("Синтетический датасет для KNN (вручную)")
-    plt.show()
-
-def print_metrics(y_test, y_pred, y_proba):
-    class_rep = classification_report(y_test, y_pred)
-    acc_score = accuracy_score(y_test, y_pred)
-    roc_auc = roc_auc_score(y_test, y_proba)
-    print(f'classification_report:\n{class_rep}')
-    print(f'accuracy_score = {acc_score:.2f}')
-    print(f'roc_auc_score = {roc_auc:.2f}')
-
-def resume_model(name, y_test, y_pred, y_proba, model = None, grid = None):
-    print(f'\n\n{name}')
-    print_metrics(y_test, y_pred, y_proba)
-
-    if grid is not None:
-        print(f'grid best f1 = {grid.best_score_:.2f}')
-        print(f'grid best params = {grid.best_params_}')
-    elif model is not None:
-        print(f'params = {model.get_params()}')
-
+from utils import visualization_dataset, calc_metrics, train_pred_model, train_pred_grid, print_results
 
 np.random.seed(42)
 n_samples = 2000
@@ -50,31 +26,54 @@ X = X[idx]
 y = y[idx]
 
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train)
-X_test_scaled = scaler.transform(X_test)
 
-knn_0 = KNeighborsClassifier()
-knn_0.fit(X_train_scaled, y_train)
-y_pred_0 = knn_0.predict(X_test_scaled)
-y_proba_0 = knn_0.predict_proba(X_test_scaled)[:, 1]
-
-param_grid_knn = {
-    'n_neighbors': range(3, 31, 2),
-    'weights': ['uniform', 'distance'],
-    'metric': ['euclidean', 'manhattan', 'minkowski']
+models = {
+    'KNeighborsClassifier': {
+        'model': KNeighborsClassifier(),
+        'param_grid': {
+            'model__n_neighbors': range(3, 31, 2),
+            'model__weights': ['uniform', 'distance'],
+            'model__metric': ['euclidean', 'manhattan', 'minkowski']
+        }
+    }    
 }
 
-knn = KNeighborsClassifier()
-grid = GridSearchCV(knn, param_grid_knn, cv = 5, scoring='f1')
-grid.fit(X_train_scaled, y_train)
-best_knn = grid.best_estimator_
-y_pred = best_knn.predict(X_test_scaled)
-y_proba = best_knn.predict_proba(X_test_scaled)[:, 1]
+results = {}
+results_grid = {}
 
-resume_model('KNN без подбора гиперпараметров (knn_0)', y_test, y_pred_0, y_proba=y_proba_0, model = knn_0)
-resume_model('KNN с подбором гиперпараметров (knn)', y_test, y_pred, y_proba=y_proba, grid = grid)
-visualization_dataset(X, y)
+for model_name, config in models.items():
+    model = config['model']
+    param_grid = config['param_grid']
+    
+    pipe = Pipeline([
+        ('scaler', StandardScaler()),
+        ('model', model)
+    ])
+
+    y_pred, y_proba, params = train_pred_model(pipe, X_train, X_test, y_train)
+    f1, acc_score, roc_auc, class_rep = calc_metrics(y_test, y_pred, y_proba)
+    results[model_name] = {
+        'f1': f1,
+        'acc_score': acc_score,
+        'roc_auc':roc_auc,
+        'class_rep': class_rep,
+        'params': params
+    }
+
+    grid = GridSearchCV(pipe, param_grid, cv = 5, n_jobs = 4, scoring='f1')
+    y_pred_grid, y_proba_grid, params_grid, grid_best_score, grid_obj = train_pred_grid(grid, X_train, X_test, y_train)
+    f1, acc_score_grid, roc_auc_grid, class_rep_grid = calc_metrics(y_test, y_pred_grid, y_proba_grid)
+    results_grid[f'{model_name}(grid)'] = {
+        'f1': f1,
+        'acc_score': acc_score_grid,
+        'roc_auc':roc_auc_grid,
+        'class_rep': class_rep_grid,
+        'params': params_grid,
+        'grid_best_score': grid_best_score
+    }
+
+print_results(results)
+print_results(results_grid) 
 
 '''
 KNN — алгоритм классификации ближайших соседей
