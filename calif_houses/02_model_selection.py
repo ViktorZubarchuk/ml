@@ -154,8 +154,6 @@ print_results(results_grid)
 print(f"\n\nЛучшая модель: {best_model_name}")
 print(f"TEST - R2: {best_r2:.3f}")
 
-
-
 final_model = best_grid.best_estimator_
 X_full = pd.concat([X_train, X_test])
 y_full = pd.concat([y_train, y_test])

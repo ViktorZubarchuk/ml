@@ -37,3 +37,33 @@ def model_comparison(best_r2, best_model_name, best_grid, r2, r2_grid, model_nam
         else:
             return r2, model_name, best_grid
     return best_r2, best_model_name, best_grid
+
+def print_df_info(df):
+    print("ОСНОВНАЯ ИНФОРМАЦИЯ О ДАТАСЕТЕ")
+
+    print("\n1. Первые 5 строк:")
+    print(df.head())
+
+    print("\n2. Размер датасета:")
+    print(f"Строк: {df.shape[0]}")
+    print(f"Столбцов: {df.shape[1]}")
+
+    print("\n3. Названия столбцов:")
+    print(df.columns.tolist())
+
+    print("\n4. Общая информация:")
+    df.info()
+
+    print("\n5. Статистическое описание:")
+    print(df.describe())
+
+    print("\n6. Количество пропущенных значений:")
+    print(df.isnull().sum())
+
+    print("\n7. Информация о целевой переменной:")
+    print(f"Название: target")
+    print(f"Минимум: {df['target'].min():.3f}")
+    print(f"Максимум: {df['target'].max():.3f}")
+    print(f"Среднее: {df['target'].mean():.3f}")
+    print(f"Медиана: {df['target'].median():.3f}")
+    print(f"Стандартное отклонение: {df['target'].std():.3f}")
