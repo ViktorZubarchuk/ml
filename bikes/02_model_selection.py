@@ -150,8 +150,8 @@ for model_name, config in models.items():
     rmsle_train, rmse_train, mae_train = calc_metrics(y_train, y_pred_train)
 
     # Validation metrics
-    y_pred_grid = grid.predict(X_val).clip(min=0)
-    rmsle_val, rmse_val, mae_val = calc_metrics(y_val, y_pred_grid)
+    y_pred_val = grid.predict(X_val).clip(min=0)
+    rmsle_val, rmse_val, mae_val = calc_metrics(y_val, y_pred_val)
 
     results[model_name] = {
         "Baseline RMSLE": rmsle_base,
